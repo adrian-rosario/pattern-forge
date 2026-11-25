@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pattern Forge</title>
+  <style>
+    :root { --ink: #1c1433; --accent: #593196; --line: #e5e0ef; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; color: var(--ink); margin: 0; background: #faf8ff; }
+    header { padding: 16px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { color: #6b6382; }
+    main { display: grid; grid-template-columns: 1fr 320px; gap: 20px; padding: 24px; align-items: start; }
+    .stage { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    canvas { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; cursor: crosshair; display: block; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    label { display: block; font-size: 13px; margin: 12px 0 4px; }
+    input, select, button { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; margin-top: 16px; }
+    button:disabled { opacity: .5; cursor: default; }
+    .row { display: flex; gap: 8px; }
+    .preview { margin-top: 16px; }
+    .preview .tiled { height: 200px; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+    .muted { color: #6b6382; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pattern Forge <small id="engine">· engine: …</small></h1>
+    <small>Upload an image, drag to select a region, generate a seamless tile.</small>
+  </header>
+  <main>
+    <div class="stage">
+      <input type="file" id="file" accept="image/*" />
+      <div style="margin-top:12px"><canvas id="canvas"></canvas></div>
+      <p class="muted" id="sel">No selection — drag on the image.</p>
+    </div>
+    <div class="panel">
+      <label>Mode</label>
+      <select id="mode">
+        <option value="OFFSET">Offset (wrap seams to center)</option>
+        <option value="MIRROR">Mirror (center-symmetric)</option>
+        <option value="EDGE_BLEND">Edge blend (feather edges)</option>
+      </select>
+      <label>Blend <span class="muted" id="blendVal">0.25</span></label>
+      <input type="range" id="blend" min="0" max="1" step="0.05" value="0.25" />
+      <button id="go" disabled>Generate tile</button>
+      <div class="preview">
+        <div class="tiled" id="tiled" style="background-repeat:repeat;"></div>
+        <p class="muted">Preview tiles the result to show the seam.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let img = null, sel = null, drag = null, fileField = null;
+
+    fetch('/api/engines').then(r => r.json())
+      .then(e => document.getElementById('engine').textContent = '· engine: ' + e.active)
+      .catch(() => {});
+
+    document.getElementById('file').addEventListener('change', ev => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      fileField = f;
+      const url = URL.createObjectURL(f);
+      img = new Image();
+      img.onload = () => {
+        canvas.width = img.width; canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        sel = null; updateSel();
+      };
+      img.src = url;
+    });
+
+    function pos(ev) {
+      const r = canvas.getBoundingClientRect();
+      const sx = canvas.width / r.width, sy = canvas.height / r.height;
+      return { x: Math.round((ev.clientX - r.left) * sx), y: Math.round((ev.clientY - r.top) * sy) };
+    }
+    canvas.addEventListener('mousedown', ev => { drag = pos(ev); });
+    canvas.addEventListener('mousemove', ev => {
+      if (!drag) return;
+      const p = pos(ev);
+      sel = { x: Math.min(drag.x, p.x), y: Math.min(drag.y, p.y), w: Math.abs(p.x - drag.x), h: Math.abs(p.y - drag.y) };
+      redraw(); updateSel();
+    });
+    window.addEventListener('mouseup', () => { drag = null; });
+
+    function redraw() {
+      ctx.drawImage(img, 0, 0);
+      if (sel) { ctx.strokeStyle = '#593196'; ctx.lineWidth = 2; ctx.strokeRect(sel.x, sel.y, sel.w, sel.h); }
+    }
+    function updateSel() {
+      const go = document.getElementById('go');
+      if (sel && sel.w > 1 && sel.h > 1) {
+        document.getElementById('sel').textContent = `Region ${sel.w}×${sel.h} at (${sel.x}, ${sel.y})`;
+        go.disabled = false;
+      } else {
+        document.getElementById('sel').textContent = 'No selection — drag on the image.';
+        go.disabled = true;
+      }
+    }
+
+    const blend = document.getElementById('blend');
+    blend.addEventListener('input', () => document.getElementById('blendVal').textContent = blend.value);
+
+    document.getElementById('go').addEventListener('click', async () => {
+      if (!sel || !fileField) return;
+      const fd = new FormData();
+      fd.append('image', fileField);
+      const q = new URLSearchParams({ x: sel.x, y: sel.y, w: sel.w, h: sel.h,
+        mode: document.getElementById('mode').value, blend: blend.value });
+      const res = await fetch('/api/patterns?' + q.toString(), { method: 'POST', body: fd });
+      if (!res.ok) { alert('Generate failed: ' + res.status); return; }
+      const url = URL.createObjectURL(await res.blob());
+      document.getElementById('tiled').style.backgroundImage = `url(${url})`;
+    });
+  </script>
+</body>
+</html>
