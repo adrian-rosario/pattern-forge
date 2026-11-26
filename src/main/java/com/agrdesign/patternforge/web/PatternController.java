@@ -6,8 +6,10 @@ import com.agrdesign.patternforge.engine.TileMode;
 import com.agrdesign.patternforge.persist.PatternRecord;
 import com.agrdesign.patternforge.persist.PatternRepository;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,9 +43,15 @@ public class PatternController {
             @RequestParam int w, @RequestParam int h,
             @RequestParam(defaultValue = "OFFSET") TileMode mode,
             @RequestParam(defaultValue = "0.25") double blend,
-            @RequestParam(required = false) String group) throws IOException {
+            @RequestParam Map<String, String> allParams) throws IOException {
+        // Everything that isn't a structural param becomes an engine option
+        // (group, type, period, core, casing, …) — so new archetypes need no
+        // controller change, just a new engine that reads its options.
+        Map<String, String> options = new HashMap<>(allParams);
+        options.keySet().removeAll(Set.of("x", "y", "w", "h", "mode", "blend"));
+
         byte[] png = service.generate(
-                image.getBytes(), image.getOriginalFilename(), x, y, w, h, mode, blend, group);
+                image.getBytes(), image.getOriginalFilename(), x, y, w, h, mode, blend, options);
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(png);
     }
 

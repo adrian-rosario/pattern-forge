@@ -26,14 +26,14 @@ public class PatternService {
     }
 
     public byte[] generate(byte[] imageBytes, String sourceName,
-                           int x, int y, int w, int h, TileMode mode, double blend, String group)
+                           int x, int y, int w, int h, TileMode mode, double blend,
+                           Map<String, String> options)
             throws IOException {
         BufferedImage img = ImageIoSupport.decode(imageBytes);
         ImageIoSupport.Region region = ImageIoSupport.crop(img, x, y, w, h);
-        Map<String, String> options =
-                (group == null || group.isBlank()) ? Map.of() : Map.of("group", group);
         TileRequest request =
-                new TileRequest(region.width(), region.height(), region.argb(), mode, blend, options);
+                new TileRequest(region.width(), region.height(), region.argb(), mode, blend,
+                        options == null ? Map.of() : options);
 
         // Route by capability: a group request reaches the symmetry engine (if present).
         PatternEngine engine = engines.select(request);
