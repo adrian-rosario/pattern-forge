@@ -16,5 +16,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # ubuntu-latest ships Maven preinstalled; no wrapper needed.
       - name: Build and test
-        run: ./mvnw -B test
+        run: mvn -B test
