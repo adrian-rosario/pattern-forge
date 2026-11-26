@@ -43,6 +43,16 @@
         <option value="MIRROR">Mirror (center-symmetric)</option>
         <option value="EDGE_BLEND">Edge blend (feather edges)</option>
       </select>
+      <label>Repeat group (optional, needs the pro engine)</label>
+      <select id="group">
+        <option value="">— seamless tile —</option>
+        <option value="p1">p1</option>
+        <option value="p2">p2</option>
+        <option value="pm">pm</option>
+        <option value="pmm">pmm</option>
+        <option value="p4">p4</option>
+        <option value="p4m">p4m</option>
+      </select>
       <label>Blend <span class="muted" id="blendVal">0.25</span></label>
       <input type="range" id="blend" min="0" max="1" step="0.05" value="0.25" />
       <button id="go" disabled>Generate tile</button>
@@ -114,6 +124,8 @@
       fd.append('image', fileField);
       const q = new URLSearchParams({ x: sel.x, y: sel.y, w: sel.w, h: sel.h,
         mode: document.getElementById('mode').value, blend: blend.value });
+      const group = document.getElementById('group').value;
+      if (group) q.set('group', group);
       const res = await fetch('/api/patterns?' + q.toString(), { method: 'POST', body: fd });
       if (!res.ok) { alert('Generate failed: ' + res.status); return; }
       const url = URL.createObjectURL(await res.blob());

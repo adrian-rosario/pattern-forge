@@ -40,8 +40,10 @@ public class PatternController {
             @RequestParam int x, @RequestParam int y,
             @RequestParam int w, @RequestParam int h,
             @RequestParam(defaultValue = "OFFSET") TileMode mode,
-            @RequestParam(defaultValue = "0.25") double blend) throws IOException {
-        byte[] png = service.generate(image.getBytes(), image.getOriginalFilename(), x, y, w, h, mode, blend);
+            @RequestParam(defaultValue = "0.25") double blend,
+            @RequestParam(required = false) String group) throws IOException {
+        byte[] png = service.generate(
+                image.getBytes(), image.getOriginalFilename(), x, y, w, h, mode, blend, group);
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(png);
     }
 

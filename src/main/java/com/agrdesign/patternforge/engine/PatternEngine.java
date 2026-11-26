@@ -22,6 +22,15 @@ public interface PatternEngine {
         return 0;
     }
 
+    /**
+     * Whether this engine can serve the request. General engines handle anything;
+     * a specialist (e.g. the wallpaper-group engine) overrides this to claim only
+     * requests carrying the option it needs, so {@link EngineRegistry} can route.
+     */
+    default boolean handles(TileRequest request) {
+        return true;
+    }
+
     /** Produce a seamless tile from the request. */
     TileResult tile(TileRequest request);
 }

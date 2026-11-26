@@ -33,12 +33,25 @@ class PatternControllerTest {
     @Test
     void generatesPngFromMultipart() throws Exception {
         when(service.generate(any(), anyString(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(TileMode.class), anyDouble())).thenReturn(new byte[] {1, 2, 3});
+                any(TileMode.class), anyDouble(), any())).thenReturn(new byte[] {1, 2, 3});
         var file = new MockMultipartFile("image", "photo.png", "image/png", new byte[] {0, 1});
 
         mvc.perform(multipart("/api/patterns").file(file)
                         .param("x", "0").param("y", "0").param("w", "8").param("h", "8")
                         .param("mode", "OFFSET").param("blend", "0.25"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
+    }
+
+    @Test
+    void acceptsOptionalGroupParam() throws Exception {
+        when(service.generate(any(), anyString(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(TileMode.class), anyDouble(), any())).thenReturn(new byte[] {1});
+        var file = new MockMultipartFile("image", "photo.png", "image/png", new byte[] {0, 1});
+
+        mvc.perform(multipart("/api/patterns").file(file)
+                        .param("x", "0").param("y", "0").param("w", "8").param("h", "8")
+                        .param("group", "p4m"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG));
     }

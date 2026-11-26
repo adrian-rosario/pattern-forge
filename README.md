@@ -61,6 +61,16 @@ curl http://localhost:8080/api/patterns     # the saved library
 Tiling modes: `OFFSET` (wrap seams to center), `MIRROR` (center-symmetric),
 `EDGE_BLEND` (feather opposite edges together).
 
+With the private `pattern-forge-pro` engine on the classpath, an optional
+`group=` parameter requests a wallpaper-group tiling instead of a seam tile
+(`p1`, `p2`, `pm`, `pmm`, `p4`, `p4m`); the request routes to the symmetry engine:
+
+```sh
+curl -F "image=@photo.png" \
+  "http://localhost:8080/api/patterns?x=40&y=40&w=64&h=64&group=p4m" \
+  --output wallpaper.png
+```
+
 > First build downloads the Maven wrapper. If `./mvnw` is absent, run
 > `mvn -N wrapper:wrapper` once (install Maven with `brew install maven` if needed).
 

@@ -42,6 +42,14 @@ public class EngineRegistry {
         return active;
     }
 
+    /** The highest-priority engine that can handle this specific request. */
+    public PatternEngine select(TileRequest request) {
+        return engines.stream()
+                .filter(engine -> engine.handles(request))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No engine handles the request"));
+    }
+
     /** All discovered engines, highest priority first. */
     public List<PatternEngine> available() {
         return engines;
