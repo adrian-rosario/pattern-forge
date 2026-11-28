@@ -55,6 +55,18 @@ public class PatternController {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(png);
     }
 
+    /** GET /api/generate — synthesize a pattern from parameters only (interlace, knot…). */
+    @GetMapping(value = "/generate", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> generate(
+            @RequestParam(defaultValue = "256") int w,
+            @RequestParam(defaultValue = "256") int h,
+            @RequestParam Map<String, String> allParams) throws IOException {
+        Map<String, String> options = new HashMap<>(allParams);
+        options.keySet().removeAll(Set.of("w", "h"));
+        byte[] png = service.generateSynthetic(w, h, options);
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(png);
+    }
+
     /** GET /api/patterns — the saved library, newest first. */
     @GetMapping("/patterns")
     public List<PatternRecord> list() {

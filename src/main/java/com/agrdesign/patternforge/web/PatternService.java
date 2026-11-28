@@ -43,6 +43,22 @@ public class PatternService {
         return ImageIoSupport.encodePng(tile);
     }
 
+    /**
+     * Generate a pattern from parameters only (no source image), for the pure
+     * generators (interlace, knot). Runs the engine on a blank raster — they
+     * synthesize from their options and ignore the pixels. Not persisted (this is
+     * the live-preview path).
+     */
+    public byte[] generateSynthetic(int w, int h, Map<String, String> options) throws IOException {
+        if (w <= 0 || h <= 0) {
+            throw new IllegalArgumentException("w/h must be positive");
+        }
+        TileRequest request = new TileRequest(
+                w, h, new int[w * h], TileMode.OFFSET, 0.0, options == null ? Map.of() : options);
+        TileResult tile = engines.select(request).tile(request);
+        return ImageIoSupport.encodePng(tile);
+    }
+
     public String activeEngineName() {
         return engines.active().name();
     }

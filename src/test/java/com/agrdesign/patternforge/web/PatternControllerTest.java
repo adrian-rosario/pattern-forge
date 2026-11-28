@@ -77,6 +77,17 @@ class PatternControllerTest {
     }
 
     @Test
+    void generateSynthesizesFromParamsOnly() throws Exception {
+        when(service.generateSynthetic(anyInt(), anyInt(), any())).thenReturn(new byte[] {1, 2});
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/generate")
+                        .param("w", "256").param("h", "256")
+                        .param("type", "interlace").param("period", "48"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
+    }
+
+    @Test
     void reportsActiveEngine() throws Exception {
         PatternEngine basic = new PatternEngine() {
             public String name() { return "basic-offset"; }
