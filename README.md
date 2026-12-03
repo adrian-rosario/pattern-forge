@@ -5,8 +5,13 @@ saved pattern library and a browser-based region selector.
 
 Pattern Forge is **open-core**. This repository is the complete, working service with a clean reference
 tiling engine. The richer generators (seamless "sauce", wallpaper-group symmetry, interlace, Celtic
-knotwork) live in a separate private engine jar (`pattern-forge-pro`) that drops onto the classpath and
+knotwork) live in a separate private engine pack (`pattern-forge-pro`) that drops onto the classpath and
 is discovered automatically — no change to this shell.
+
+The split is deliberate. The public shell is the part worth showing: a small, documented extension point
+(the `PatternEngine` SPI), the web and persistence plumbing around it, and one honest reference engine so
+the service runs and the examples work out of the box. The commercial engine pack plugs in through the
+same SPI that any third-party engine would — the shell has no special knowledge of it.
 
 ## The system (three parts, and how they depend on each other)
 
@@ -48,20 +53,18 @@ PatternController      REST layer (forwards any extra query param as an engine o
 PatternService         decode → crop → select an engine for the request → encode PNG → persist
   ├─ EngineRegistry    discovers engines (ServiceLoader); select(request) = highest-priority handler
   │    └─ PatternEngine (SPI)   ← the extension point
-  │         ├─ OffsetTileEngine        basic seam tiles           (this repo, priority 0)
-  │         ├─ SeamlessSauceEngine     nicer seams                (private, 100)
-  │         ├─ InterlacePatternEngine  type=interlace             (private, 150)
-  │         ├─ KnotworkPatternEngine   type=knot                  (private, 160)
-  │         └─ SymmetryPatternEngine   group=p4m…                 (private, 200)
+  │         ├─ OffsetTileEngine   basic seam tiles   (this repo, lowest priority)
+  │         └─ … engines from pattern-forge-pro register here at higher priority (private)
   └─ PatternRepository  Spring Data JPA (H2) — the saved pattern library
 ```
 
 ### Engine selection (capability routing)
 
 `PatternEngine` is a Java SPI. Each engine declares a `priority()` and `handles(request)`; the registry
-routes each request to the **highest-priority engine that can handle it**. A `group=` request goes to the
-symmetry engine, `type=interlace`/`type=knot` to those generators, and everything else to the best seam
-engine — so new archetypes need no controller change, just a new engine jar on the classpath. Without
+routes each request to the **highest-priority engine that can handle it**. Requests carrying a `group=`,
+`type=interlace` or `type=knot` parameter are claimed by the specialized engines in `pattern-forge-pro`
+when that pack is on the classpath; everything else falls to the best available seam engine. New
+archetypes need no controller change, just a new engine jar on the classpath — and without
 `pattern-forge-pro`, every request degrades gracefully to the basic engine.
 
 ## Run & tests
@@ -92,4 +95,11 @@ generators synthesize from parameters, so the uploaded image is a placeholder fo
 
 ## Status
 
-Reference implementation built with AI-assisted workflows, reviewed and hardened. Not a production service.
+Reference implementation built with AI-assisted workflows, reviewed and hardened. The public shell and
+the basic engine are complete and tested; the richer engines are developed separately in
+`pattern-forge-pro`. Not a production service.
+
+## License
+
+[MIT](LICENSE) © 2026 Adrian Rosario. The `pattern-forge-pro` engine pack is a separate, private project
+and is not covered by this license.

@@ -4,13 +4,14 @@ Thanks for your interest in Pattern Forge.
 
 ## Conventions
 
-- **CLI-first.** Everything builds, runs and tests with `./mvnw` and `curl` — no IDE
-  or run configs required.
+- **CLI-first.** Everything builds, runs and tests with `mvn` and `curl` — no IDE
+  or run configs required. There is no Maven wrapper; use a system `mvn`
+  (`brew install maven` if needed).
 - **Small, single-purpose files** with clear names.
 - **Tests on all real logic.** The tiling engine is plain Java (JUnit 5); the web
   layer uses `@WebMvcTest` + `MockMvc`; persistence uses `@DataJpaTest`.
 - **Conventional commits** (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`).
-- CI must be green (`./mvnw -B test`).
+- CI must be green (`mvn -B test`).
 
 ## Adding a tiling engine
 
